@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VAS Revenue Scenario Simulator</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: #FDFAF7;
+    color: #2D2A26;
+    padding: 48px 56px;
+    min-height: 100vh;
+  }
+
+  .slide-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 36px;
+  }
+
+  h1 {
+    font-size: 28px;
+    font-weight: 700;
+    color: #7A2822;
+    letter-spacing: -0.5px;
+  }
+
+  .subtitle {
+    font-size: 14px;
+    color: #8C8279;
+    margin-top: 4px;
+  }
+
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 32px;
+  }
+
+  .main-grid > .top-left,
+  .main-grid > .top-right {
+    margin-bottom: 16px;
+  }
+
+  /* Each row of boxes aligns via subgrid-like approach */
+  .top-left, .bottom-left, .top-right, .bottom-right {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Make paired boxes equal height */
+  .top-left { grid-column: 1; grid-row: 1; }
+  .top-right { grid-column: 2; grid-row: 1; }
+  .bottom-left { grid-column: 1; grid-row: 2; }
+  .bottom-right { grid-column: 2; grid-row: 2; }
+
+  .top-left > *, .top-right > *,
+  .bottom-left > *, .bottom-right > * {
+    flex: 1;
+  }
+
+  .panel-title {
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #8C8279;
+    margin-bottom: 20px;
+  }
+
+  /* Controls box */
+  .controls-box {
+    background: white;
+    border-radius: 16px;
+    padding: 24px 28px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+
+  .control-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid #F5F0EB;
+  }
+
+  .control-row:last-child { border-bottom: none; }
+
+  .slider-row { padding: 14px 0 10px; }
+
+  .slider-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+
+  .slider-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: #8C8279;
+    margin-top: 6px;
+  }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 8px;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  input[type="range"]::-webkit-slider-runnable-track {
+    height: 8px;
+    background: linear-gradient(90deg, #7A2822, #C0694E);
+    border-radius: 4px;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: white;
+    border: 3px solid #7A2822;
+    margin-top: -7px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.15);
+    transition: border-color 0.15s;
+  }
+
+  input[type="range"]::-webkit-slider-thumb:hover { border-color: #C0694E; }
+
+  input[type="range"]::-moz-range-track {
+    height: 8px;
+    background: linear-gradient(90deg, #7A2822, #C0694E);
+    border-radius: 4px;
+    border: none;
+  }
+
+  input[type="range"]::-moz-range-thumb {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: white;
+    border: 3px solid #7A2822;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.15);
+  }
+
+  .control-label {
+    font-size: 13px;
+    color: #8C8279;
+  }
+
+  .control-input {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .ctrl-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    border: 1px solid #EDE8E3;
+    background: #FDFAF7;
+    color: #7A2822;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+    user-select: none;
+  }
+
+  .ctrl-btn:hover {
+    background: #7A2822;
+    color: white;
+    border-color: #7A2822;
+  }
+
+  .ctrl-btn:active { transform: scale(0.95); }
+
+  .ctrl-value {
+    font-size: 15px;
+    font-weight: 700;
+    color: #2D2A26;
+    min-width: 80px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Assumptions display */
+  .assumptions-box {
+    background: white;
+    border-radius: 16px;
+    padding: 20px 28px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    text-align: center;
+  }
+
+  .assumptions-line {
+    font-size: 14px;
+    color: #8C8279;
+    line-height: 1.8;
+  }
+
+  .assumptions-line strong {
+    color: #2D2A26;
+    font-weight: 700;
+  }
+
+  /* Scenario table */
+  .scenarios-panel {
+    background: white;
+    border-radius: 16px;
+    padding: 28px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+
+  .scenario-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  .scenario-table th {
+    text-align: left;
+    font-weight: 500;
+    color: #8C8279;
+    padding: 8px 10px;
+    border-bottom: 1px solid #EDE8E3;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .scenario-table td {
+    padding: 12px 10px;
+    border-bottom: 1px solid #F5F0EB;
+    vertical-align: middle;
+  }
+
+  .scenario-table tr:last-child td { border-bottom: none; }
+
+  .scenario-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    font-size: 13px;
+  }
+
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .dot-conservative { background: #C4B5A8; }
+  .dot-moderate { background: #2FA044; }
+  .dot-ambitious { background: #7A2822; }
+  .dot-full { background: #1A1A1A; }
+
+  .revenue-cell {
+    font-weight: 700;
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .slots-cell {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Bar chart */
+  .bar-chart-panel {
+    background: white;
+    border-radius: 16px;
+    padding: 28px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+
+  .bar-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .bar-row:last-child { margin-bottom: 0; }
+
+  .bar-label {
+    width: 90px;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  .bar-track {
+    flex: 1;
+    height: 28px;
+    background: #F5F0EB;
+    border-radius: 6px;
+    overflow: hidden;
+    display: flex;
+  }
+
+  .bar-segment {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 600;
+    color: white;
+    transition: width 0.3s ease;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .bar-segment.large { background: #7A2822; }
+  .bar-segment.medium { background: #C0694E; }
+
+  .bar-value {
+    font-size: 14px;
+    font-weight: 700;
+    width: 80px;
+    text-align: right;
+    flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .capacity-section {
+    padding: 24px 28px;
+    background: white;
+    border-radius: 16px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+
+  .capacity-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .capacity-item { }
+
+  .capacity-bar-outer {
+    height: 10px;
+    background: #F5F0EB;
+    border-radius: 5px;
+    overflow: hidden;
+  }
+
+  .capacity-bar-fill {
+    height: 100%;
+    border-radius: 5px;
+    transition: width 0.3s ease;
+  }
+
+  .footer-note {
+    margin-top: 20px;
+    font-size: 11px;
+    color: #B0A89F;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+
+<div class="slide-header">
+  <div>
+    <h1>VAS Scenario Dashboard</h1>
+  </div>
+</div>
+
+<div class="main-grid">
+  <!-- Row 1 Left: Controls -->
+  <div class="top-left">
+    <div class="controls-box">
+      <div class="panel-title">Adjust assumptions</div>
+      <div class="control-row">
+        <span class="control-label">Large customer price</span>
+        <div class="control-input">
+          <button class="ctrl-btn" onclick="adjust('largePrice', -500)">−</button>
+          <span class="ctrl-value" id="largePriceVal">kr 5,000</span>
+          <button class="ctrl-btn" onclick="adjust('largePrice', 500)">+</button>
+        </div>
+      </div>
+      <div class="control-row">
+        <span class="control-label">Medium customer price</span>
+        <div class="control-input">
+          <button class="ctrl-btn" onclick="adjust('mediumPrice', -500)">−</button>
+          <span class="ctrl-value" id="mediumPriceVal">kr 7,000</span>
+          <button class="ctrl-btn" onclick="adjust('mediumPrice', 500)">+</button>
+        </div>
+      </div>
+      <div class="control-row">
+        <span class="control-label">Scarcity cap</span>
+        <div class="control-input">
+          <button class="ctrl-btn" onclick="adjust('capPct', -5)">−</button>
+          <span class="ctrl-value" id="capPctVal">10%</span>
+          <button class="ctrl-btn" onclick="adjust('capPct', 5)">+</button>
+        </div>
+      </div>
+      <div class="control-row slider-row">
+        <div style="width:100%">
+          <div class="slider-header">
+            <span class="control-label">Purchase mix</span>
+            <span class="ctrl-value" id="mixVal" style="min-width:auto;font-size:13px">65% Medium</span>
+          </div>
+          <input type="range" id="mixSlider" min="20" max="90" value="65" oninput="params.mediumShare=+this.value; render()">
+          <div class="slider-labels">
+            <span>More Large</span>
+            <span>More Medium</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 1 Right: Bar chart -->
+  <div class="top-right">
+    <div class="bar-chart-panel">
+      <div class="panel-title">Annual VAS Revenue Comparison</div>
+      <div id="barChart"></div>
+      <div style="display:flex;gap:16px;justify-content:center;margin-top:16px;font-size:12px;color:#8C8279;">
+        <div style="display:flex;align-items:center;gap:5px;"><span style="width:12px;height:12px;border-radius:3px;background:#7A2822;display:inline-block;"></span>Large</div>
+        <div style="display:flex;align-items:center;gap:5px;"><span style="width:12px;height:12px;border-radius:3px;background:#C0694E;display:inline-block;"></span>Medium</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 2 Left: Scenario table -->
+  <div class="bottom-left">
+    <div class="scenarios-panel">
+      <div class="panel-title">Scenario Overview</div>
+      <table class="scenario-table">
+        <thead>
+          <tr>
+            <th>Scenario</th>
+            <th>Large sold</th>
+            <th>Medium sold</th>
+            <th>Total sold</th>
+            <th style="text-align:right">Revenue</th>
+          </tr>
+        </thead>
+        <tbody id="scenarioBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Row 2 Right: Capacity bars -->
+  <div class="bottom-right">
+    <div class="capacity-section">
+      <div class="panel-title">Scarcity cap utilization by scenario</div>
+      <div class="capacity-grid" id="capacityBars"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const TOTAL_LISTINGS = 100000;
+const LARGE_LISTINGS = 60000;
+const MEDIUM_LISTINGS = 35000;
+
+let params = {
+  largePrice: 5000,
+  mediumPrice: 7000,
+  capPct: 10,
+  mediumShare: 65,
+};
+
+const scenarioDefs = [
+  { name: 'Conservative', capFill: 0.25, color: '#C4B5A8', dotClass: 'dot-conservative' },
+  { name: 'Moderate', capFill: 0.50, color: '#2FA044', dotClass: 'dot-moderate' },
+  { name: 'Ambitious', capFill: 0.80, color: '#7A2822', dotClass: 'dot-ambitious' },
+  { name: 'Full capacity', capFill: 1.00, color: '#1A1A1A', dotClass: 'dot-full' },
+];
+
+function getScarcityCap() {
+  return Math.round(TOTAL_LISTINGS * params.capPct / 100);
+}
+
+function calc(s) {
+  const cap = getScarcityCap();
+  const total = Math.round(cap * s.capFill);
+  const medShare = params.mediumShare / 100;
+  const medSold = Math.round(total * medShare);
+  const largeSold = total - medSold;
+  return {
+    largeSold, medSold, total,
+    largeRev: largeSold * params.largePrice,
+    medRev: medSold * params.mediumPrice,
+    totalRev: largeSold * params.largePrice + medSold * params.mediumPrice,
+  };
+}
+
+function fmtKr(n) {
+  return 'kr ' + n.toLocaleString('en');
+}
+
+function fmtM(n) {
+  return 'kr ' + (n / 1e6).toFixed(0) + 'M';
+}
+
+function fmtShort(n) {
+  if (n >= 1e6) return (n / 1e6).toFixed(0) + 'M';
+  return Math.round(n / 1e3) + 'k';
+}
+
+function adjust(key, delta) {
+  params[key] += delta;
+  if (key === 'largePrice' || key === 'mediumPrice') {
+    params[key] = Math.max(1000, params[key]);
+  }
+  if (key === 'capPct') {
+    params[key] = Math.max(5, Math.min(30, params[key]));
+  }
+  render();
+}
+
+function render() {
+  const cap = getScarcityCap();
+
+  // Update controls
+  document.getElementById('largePriceVal').textContent = fmtKr(params.largePrice);
+  document.getElementById('mediumPriceVal').textContent = fmtKr(params.mediumPrice);
+  document.getElementById('capPctVal').textContent = params.capPct + '%';
+  document.getElementById('mixVal').textContent = params.mediumShare + '% Medium';
+  document.getElementById('mixSlider').value = params.mediumShare;
+
+
+  const results = scenarioDefs.map(s => ({ ...s, ...calc(s) }));
+  const maxRev = Math.max(...results.map(r => r.totalRev));
+
+  // Scenario table
+  const tbody = document.getElementById('scenarioBody');
+  tbody.innerHTML = '';
+  results.forEach(r => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><div class="scenario-label"><span class="dot ${r.dotClass}"></span>${r.name}</div></td>
+      <td class="slots-cell">${r.largeSold.toLocaleString('en')}</td>
+      <td class="slots-cell">${r.medSold.toLocaleString('en')}</td>
+      <td class="slots-cell">${r.total.toLocaleString('en')}</td>
+      <td class="revenue-cell" style="text-align:right; color: ${r.color}">${fmtM(r.totalRev)}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  // Bar chart
+  const barChart = document.getElementById('barChart');
+  barChart.innerHTML = '';
+  results.forEach(r => {
+    const largePct = (r.largeRev / maxRev) * 100;
+    const medPct = (r.medRev / maxRev) * 100;
+    const row = document.createElement('div');
+    row.className = 'bar-row';
+    row.innerHTML = `
+      <div class="bar-label">${r.name}</div>
+      <div class="bar-track">
+        <div class="bar-segment large" style="width:${largePct}%">${largePct > 8 ? fmtShort(r.largeRev) : ''}</div>
+        <div class="bar-segment medium" style="width:${medPct}%">${medPct > 8 ? fmtShort(r.medRev) : ''}</div>
+      </div>
+      <div class="bar-value">${fmtM(r.totalRev)}</div>
+    `;
+    barChart.appendChild(row);
+  });
+
+  // Capacity bars — 2-column grid
+  const capContainer = document.getElementById('capacityBars');
+  capContainer.innerHTML = '';
+  results.forEach(r => {
+    const pct = Math.min((r.total / cap) * 100, 100);
+    const div = document.createElement('div');
+    div.className = 'capacity-item';
+    div.innerHTML = `
+      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
+        <span style="font-weight:600;color:${r.color}">${r.name}</span>
+        <span style="color:#8C8279">${r.total.toLocaleString('en')} / ${cap.toLocaleString('en')} slots (${pct.toFixed(0)}%)</span>
+      </div>
+      <div class="capacity-bar-outer">
+        <div class="capacity-bar-fill" style="width:${pct}%;background:${r.color}"></div>
+      </div>
+    `;
+    capContainer.appendChild(div);
+  });
+}
+
+render();
+</script>
+
+</body>
+</html>
